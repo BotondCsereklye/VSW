@@ -20,7 +20,7 @@ This extension is a defensive helper for local development. It does not scan on 
 - Falls back to normal navigation when an already injected content script loses its extension runtime
 - Checks backend health before creating scans so offline backend state does not create phantom scans
 - Sends `POST http://127.0.0.1:8000/api/v1/scans` with body `{ "target": "<host>" }`
-- Opens or focuses the local VSW frontend for scan details when needed
+- Shows an in-page decision card for blocked normal link clicks, so the user can cancel or manually open the target without first reading a dashboard report
 
 ## Security boundaries
 
@@ -53,6 +53,15 @@ This extension is a defensive helper for local development. It does not scan on 
 5. Enter a target such as `youtube.com` and press `Scan and visit target`.
 6. Live capture runs automatically on normal in-page link clicks.
 7. VSW opens `http://127.0.0.1:5173/scans/<scan_id>` on success for popup/context-menu triggers.
+
+When a live pre-scan blocks a normal in-page link, the extension keeps the user on
+the current page and shows a red card in the lower-right corner:
+
+- `Stay here` cancels the visit.
+- `Open anyway` is an explicit one-time manual override for that link.
+
+This decision does not open the VSW dashboard automatically. The dashboard remains
+available for users who want to inspect the full report later.
 
 ## Live capture settings
 

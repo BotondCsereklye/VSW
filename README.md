@@ -188,6 +188,7 @@ Funktionen:
 - Live-Capture für normale In-Page-Link-Klicks mit Pre-Scan vor Navigation
 - Best-effort passive Navigationserfassung über `webNavigation` nach dem Laden
 - Popup zeigt nur Status und Schnellaktionen; die Visit-Gate-Einstellungen werden in der lokalen VSW-App verwaltet
+- Bei einem blockierten normalen Seitenlink zeigt die Extension direkt im Browser eine rote Entscheidung mit `Stay here` oder `Open anyway`; der Nutzer muss dazu keinen Report öffnen
 - Host-Regeln in der lokalen VSW-App für häufig genutzte Websites
 - Trigger an lokales Backend: `POST http://127.0.0.1:8000/api/v1/scans`
 - Erfolg: VSW-Detailseite für den neuen Scan wird bei Popup- oder Kontext-Trigger geöffnet
@@ -272,6 +273,7 @@ Die Launcher-App ist der bevorzugte Weg für lokale Entwicklung und manuelle Dem
 - kann eine Desktop-Verknüpfung für den App-Start anlegen
 - kann einen Windows-Autostart-Eintrag anlegen, damit Backend und Frontend nach dem Login automatisch starten
 - stoppt beide Services wieder sauber
+- zeigt den aktuellen lokalen Status von Backend und Dashboard sowie den separaten Installationshinweis für die Browser-Extension
 
 ### Desktop-Verknüpfung installieren
 

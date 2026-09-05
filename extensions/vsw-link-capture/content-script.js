@@ -1,7 +1,9 @@
 ﻿(function registerLiveCapture() {
   const LIVE_CAPTURE_TOAST_ID = "vsw-live-capture-toast";
+  const BLOCKED_NAVIGATION_PROMPT_ID = "vsw-blocked-navigation-prompt";
   const RUNTIME_RESPONSE_TIMEOUT_MS = 22000;
   const INSTALL_FLAG = "__vswLinkCaptureInstalled";
+  let closeActivePrompt = null;
 
   if (window[INSTALL_FLAG]) {
     return;
@@ -86,41 +88,9 @@
     }
 
     if (!result.allowNavigation) {
-      const delayMs = result.redirectDelayMs ?? 3000;
-      const hasScoreGateDetails =
-        typeof result.score === "number" && typeof result.minimumAllowedScore === "number";
-      showToast(
-        hasScoreGateDetails
-          ? `Website not safe. Score ${result.score}/100 is below your minimum ${result.minimumAllowedScore}/100. Opening the VSW report...`
-          : result.message
-            ? `Website not safe. ${result.message} Opening the VSW report...`
-            : "Website not safe. Opening the VSW report...",
-        true,
-        delayMs,
-      );
-      if (result.scanId) {
-        window.setTimeout(() => {
-          void sendRuntimeMessageWithTimeout({
-            type: "open-scan-report",
-            scanId: result.scanId,
-            notice: {
-              type: "blocked",
-              message: result.message || "Website blocked by VSW.",
-              target: result.target,
-              score: result.score,
-              minimumAllowedScore: result.minimumAllowedScore,
-            },
-          })
-            .then((openResult) => {
-              if (!openResult?.ok) {
-                showToast(openResult?.error || "Start VSW to open the report.", true);
-              }
-            })
-            .catch(() => {
-              showToast("Start VSW to open the report.", true);
-            });
-        }, delayMs);
-      }
+      showBlockedNavigationPrompt(result, () => {
+        continueNavigation(href, openInNewTab);
+      });
       return;
     }
 
@@ -247,6 +217,113 @@
   }
 
   showToast.hideTimer = 0;
+
+  function showBlockedNavigationPrompt(result, onContinue) {
+    closeActivePrompt?.();
+    document.getElementById(LIVE_CAPTURE_TOAST_ID)?.remove();
+    document.getElementById(BLOCKED_NAVIGATION_PROMPT_ID)?.remove();
+
+    const prompt = document.createElement("section");
+    prompt.id = BLOCKED_NAVIGATION_PROMPT_ID;
+    prompt.setAttribute("role", "alertdialog");
+    prompt.setAttribute("aria-labelledby", `${BLOCKED_NAVIGATION_PROMPT_ID}-title`);
+    prompt.setAttribute("aria-describedby", `${BLOCKED_NAVIGATION_PROMPT_ID}-message`);
+    Object.assign(prompt.style, {
+      position: "fixed",
+      right: "16px",
+      bottom: "16px",
+      width: "min(390px, calc(100vw - 32px))",
+      padding: "16px",
+      border: "1px solid #f1a5a5",
+      borderRadius: "12px",
+      background: "#7f1d1d",
+      color: "#ffffff",
+      fontFamily: "system-ui, -apple-system, Segoe UI, Arial, sans-serif",
+      lineHeight: "1.45",
+      boxShadow: "0 12px 32px rgba(0, 0, 0, 0.3)",
+      zIndex: "2147483647",
+    });
+
+    const title = document.createElement("strong");
+    title.id = `${BLOCKED_NAVIGATION_PROMPT_ID}-title`;
+    title.textContent = "VSW warning";
+    title.style.display = "block";
+    title.style.fontSize = "14px";
+
+    const message = document.createElement("p");
+    message.id = `${BLOCKED_NAVIGATION_PROMPT_ID}-message`;
+    message.textContent = buildBlockedNavigationMessage(result);
+    message.style.margin = "8px 0 14px";
+    message.style.fontSize = "13px";
+
+    const actions = document.createElement("div");
+    Object.assign(actions.style, {
+      display: "flex",
+      justifyContent: "flex-end",
+      gap: "8px",
+    });
+
+    const cancelButton = createPromptButton("Stay here", "#ffffff", "#ffffff", "#7f1d1d");
+    const continueButton = createPromptButton("Open anyway", "#ffffff", "transparent", "#ffffff");
+
+    const closePrompt = () => {
+      prompt.remove();
+      document.removeEventListener("keydown", onKeydown, true);
+      if (closeActivePrompt === closePrompt) {
+        closeActivePrompt = null;
+      }
+    };
+    const onKeydown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closePrompt();
+      }
+    };
+
+    cancelButton.addEventListener("click", closePrompt);
+    continueButton.addEventListener("click", () => {
+      closePrompt();
+      onContinue();
+    });
+    document.addEventListener("keydown", onKeydown, true);
+    closeActivePrompt = closePrompt;
+
+    actions.append(cancelButton, continueButton);
+    prompt.append(title, message, actions);
+    (document.body || document.documentElement).appendChild(prompt);
+    cancelButton.focus();
+  }
+
+  function createPromptButton(label, borderColor, background, color) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    Object.assign(button.style, {
+      minHeight: "36px",
+      padding: "7px 11px",
+      border: `1px solid ${borderColor}`,
+      borderRadius: "7px",
+      background,
+      color,
+      cursor: "pointer",
+      font: "inherit",
+      fontSize: "13px",
+      fontWeight: "700",
+    });
+    return button;
+  }
+
+  function buildBlockedNavigationMessage(result) {
+    if (typeof result.score === "number" && typeof result.minimumAllowedScore === "number") {
+      return `Score ${result.score}/100 is below your minimum ${result.minimumAllowedScore}/100. Open this website anyway?`;
+    }
+
+    if (result.message) {
+      return `${result.message} Open this website anyway?`;
+    }
+
+    return "The defensive pre-scan did not allow this website. Open it anyway?";
+  }
 
   function normalizeError(error) {
     if (error instanceof Error && error.message) {

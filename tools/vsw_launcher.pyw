@@ -43,7 +43,7 @@ class LauncherApp(tk.Tk):
         self.event_queue: Queue[tuple[str, str, str]] = Queue()
         self.busy = False
 
-        self.title("VSW Launcher")
+        self.title("VSW Desktop")
         self.geometry("1040x740")
         self.minsize(840, 620)
         self.configure(bg="#e8f0f2")
@@ -52,10 +52,12 @@ class LauncherApp(tk.Tk):
         self.python_status = tk.StringVar(value="Not checked")
         self.backend_status = tk.StringVar(value="Stopped")
         self.frontend_status = tk.StringVar(value="Stopped")
+        self.extension_status = tk.StringVar(value="Install separately in your browser")
         self.note_status = tk.StringVar(value="Ready for setup")
 
         self._build_ui()
         self.after(100, self._drain_queue)
+        self.after(250, self._refresh_service_status)
         if start_services_on_launch:
             self.note_status.set("Autostart enabled. Starting VSW services...")
             self.after(250, lambda: self.run_in_background(self.start_services))
@@ -77,11 +79,11 @@ class LauncherApp(tk.Tk):
         hero = ttk.Frame(outer, padding=24, style="Hero.TFrame")
         hero.pack(fill="x")
 
-        ttk.Label(hero, text="VSW local launcher", style="Subtitle.TLabel").pack(anchor="w")
-        ttk.Label(hero, text="Start VSW without terminal setup.", style="Title.TLabel").pack(anchor="w", pady=(6, 10))
+        ttk.Label(hero, text="VSW desktop companion", style="Subtitle.TLabel").pack(anchor="w")
+        ttk.Label(hero, text="Start VSW without a terminal.", style="Title.TLabel").pack(anchor="w", pady=(6, 10))
         ttk.Label(
             hero,
-            text="Starts backend and frontend, keeps logs visible, and opens the browser app for manual testing.",
+            text="Starts the local backend and dashboard, keeps diagnostics in one place, and opens VSW in your browser.",
             style="Subtitle.TLabel",
             wraplength=860,
             justify="left",
@@ -94,20 +96,22 @@ class LauncherApp(tk.Tk):
         button_row.pack(fill="x")
         ttk.Button(button_row, text="Setup or update", command=lambda: self.run_in_background(self.prepare_environment), style="Primary.TButton").pack(side="left", padx=(0, 10))
         ttk.Button(button_row, text="Start VSW", command=lambda: self.run_in_background(self.start_services), style="Primary.TButton").pack(side="left", padx=(0, 10))
-        ttk.Button(button_row, text="Open app", command=lambda: webbrowser.open(FRONTEND_URL), style="Secondary.TButton").pack(side="left", padx=(0, 10))
+        ttk.Button(button_row, text="Open dashboard", command=lambda: webbrowser.open(FRONTEND_URL), style="Secondary.TButton").pack(side="left", padx=(0, 10))
         ttk.Button(button_row, text="Open API docs", command=lambda: webbrowser.open(f"{BACKEND_URL}/docs"), style="Secondary.TButton").pack(side="left", padx=(0, 10))
+        ttk.Button(button_row, text="Extension guide", command=self.open_extension_guide, style="Secondary.TButton").pack(side="left", padx=(0, 10))
         ttk.Button(button_row, text="Install shortcut", command=self.install_shortcut, style="Secondary.TButton").pack(side="left", padx=(0, 10))
         ttk.Button(button_row, text="Install autostart", command=self.install_autostart, style="Secondary.TButton").pack(side="left", padx=(0, 10))
         ttk.Button(button_row, text="Stop services", command=self.stop_services, style="Secondary.TButton").pack(side="left")
 
         status_grid = ttk.Frame(outer, padding=(0, 16, 0, 0), style="Card.TFrame")
         status_grid.pack(fill="x")
-        for column in range(3):
+        for column in range(4):
             status_grid.columnconfigure(column, weight=1)
 
         self._status_card(status_grid, 0, "Python runtime", self.python_status)
         self._status_card(status_grid, 1, "Backend", self.backend_status)
         self._status_card(status_grid, 2, "Frontend", self.frontend_status)
+        self._status_card(status_grid, 3, "Browser extension", self.extension_status)
 
         note_card = ttk.Frame(outer, padding=18, style="Card.TFrame")
         note_card.pack(fill="x", pady=(14, 0))
@@ -169,6 +173,19 @@ class LauncherApp(tk.Tk):
         variable = mapping.get(field)
         if variable:
             variable.set(value)
+
+    def _refresh_service_status(self) -> None:
+        if is_port_open("127.0.0.1", 8000):
+            self.backend_status.set("Online on 127.0.0.1:8000")
+        elif self.backend_process is None or self.backend_process.process.poll() is not None:
+            self.backend_status.set("Stopped")
+
+        if is_port_open("127.0.0.1", 5173):
+            self.frontend_status.set("Online on 127.0.0.1:5173")
+        elif self.frontend_process is None or self.frontend_process.process.poll() is not None:
+            self.frontend_status.set("Stopped")
+
+        self.after(1500, self._refresh_service_status)
 
     def run_in_background(self, task: Callable[[], None]) -> None:
         if self.busy:
@@ -285,6 +302,13 @@ class LauncherApp(tk.Tk):
             success_note="Autostart shortcut created. VSW will start after Windows login.",
             failure_title="Autostart shortcut could not be created. See launcher output.",
         )
+
+    def open_extension_guide(self) -> None:
+        guide_path = self.project_root / "extensions" / "vsw-link-capture" / "README.md"
+        if not guide_path.exists():
+            messagebox.showerror("Extension guide", f"Extension guide not found: {guide_path}")
+            return
+        webbrowser.open(guide_path.as_uri())
 
     def _run_shortcut_installer(self, extra_args: list[str], success_note: str, failure_title: str) -> None:
         script_path = self.project_root / "install_vsw_launcher.ps1"
