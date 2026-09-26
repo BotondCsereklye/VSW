@@ -65,6 +65,7 @@ Nur eigene Systeme oder Systeme mit ausdrücklicher Erlaubnis prüfen.
 - Report-Scoring von 0 bis 100
 - Persistente Reports mit Detailansicht
 - Dashboard-Gruppierung nach Score-Klassen: `75+`, `50+`, `25+`, `0+`
+- Neue Scans bleiben konfigurierbar für 1 bis 30 Minuten im Eingang und werden danach anhand ihres gespeicherten Scan-Zeitpunkts kategorisiert, auch nach Browser-Neustart
 - Export von Reports als JSON und CSV
 - Verlauf pro Target mit einfacher Trendanzeige
 - Erweiterbare Findings-Liste mit Mehr/Weniger-Ansicht

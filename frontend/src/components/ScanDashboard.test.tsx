@@ -108,19 +108,19 @@ test('splitScansByRecency keeps fresh scans out of score categories until the ti
   expect(archivedScans.map((item) => item.id)).toEqual(['old'])
 })
 
-test('splitScansByRecency accepts a five minute inbox window', () => {
+test('splitScansByRecency uses the persisted scan timestamp after a browser restart', () => {
   const now = Date.parse('2026-05-28T08:30:00Z')
   const { recentScans, archivedScans } = splitScansByRecency(
     [
       scan({
         id: 'fresh-five',
-        client_seen_at: now - 4 * 60 * 1000,
-        updated_at: '2026-05-28T07:30:00Z',
+        completed_at: '2026-05-28T08:26:00Z',
+        updated_at: '2026-05-28T08:26:00Z',
       }),
       scan({
         id: 'older-than-five',
-        client_seen_at: now - 6 * 60 * 1000,
-        updated_at: '2026-05-28T07:30:00Z',
+        completed_at: '2026-05-28T08:24:00Z',
+        updated_at: '2026-05-28T08:24:00Z',
       }),
     ],
     5,

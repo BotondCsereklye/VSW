@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useState } from 'react'
 import { matchPath, useLocation, useNavigate } from 'react-router'
 
 import {
@@ -25,12 +25,7 @@ import {
   setSafetyMessageRetentionMinutes,
   type SafetyMessage,
 } from './safetyMessages'
-import {
-  getRecentScanMinutes,
-  loadRecentScanSeenAt,
-  saveRecentScanSeenAt,
-  setRecentScanMinutes,
-} from './scanDisplaySettings'
+import { getRecentScanMinutes, setRecentScanMinutes } from './scanDisplaySettings'
 import type { ScanDetail, ScanExportFormat, ScanSummary } from './types/scan'
 
 const ACTIVE_SCAN_POLL_INTERVAL_MS = 1500
@@ -49,11 +44,6 @@ export function AppShell() {
   const matchedRoute = matchPath('/scans/:scanId', location.pathname)
   const scanId = matchedRoute?.params.scanId ?? null
   const [scans, setScans] = useState<ScanSummary[]>([])
-  const knownScanIdsRef = useRef<Set<string> | null>(null)
-  const [clientSeenScans, setClientSeenScans] = useState<Record<string, number>>(() =>
-    loadRecentScanSeenAt(),
-  )
-  const clientSeenScansRef = useRef(clientSeenScans)
   const [selectedScan, setSelectedScan] = useState<ScanDetail | null>(null)
   const [scanHistory, setScanHistory] = useState<ScanSummary[]>([])
   const [discoveredLinks, setDiscoveredLinks] = useState<string[]>([])
@@ -78,62 +68,13 @@ export function AppShell() {
     isScanInProgress(selectedScan.status)
   const visibleErrorMessage = errorMessage === BACKEND_OFFLINE_MARKER ? null : errorMessage
 
-  const decorateScansWithClientSeenAt = useCallback(
-    (nextScans: ScanSummary[]) =>
-      nextScans.map((scan) => ({
-        ...scan,
-        client_seen_at: clientSeenScans[scan.id],
-      })),
-    [clientSeenScans],
-  )
-
-  const rememberNewScans = useCallback((nextScans: ScanSummary[]) => {
-    const nextIds = new Set(nextScans.map((scan) => scan.id))
-    const knownIds = knownScanIdsRef.current
-
-    if (knownIds === null) {
-      const seenAt = Date.now()
-      const nextSeenAtByScanId: Record<string, number> = {}
-      for (const scan of nextScans) {
-        nextSeenAtByScanId[scan.id] = clientSeenScansRef.current[scan.id] ?? seenAt
-      }
-
-      knownScanIdsRef.current = nextIds
-      clientSeenScansRef.current = nextSeenAtByScanId
-      setClientSeenScans(nextSeenAtByScanId)
-      saveRecentScanSeenAt(nextSeenAtByScanId)
-      return nextScans.map((scan) => ({ ...scan, client_seen_at: nextSeenAtByScanId[scan.id] }))
-    }
-
-    const newScanIds = new Set(nextScans.map((scan) => scan.id).filter((scanId) => !knownIds.has(scanId)))
-
-    if (newScanIds.size === 0) {
-      knownScanIdsRef.current = nextIds
-      return nextScans
-    }
-
-    const seenAt = Date.now()
-    const nextSeenAtByScanId = { ...clientSeenScansRef.current }
-    for (const scanId of newScanIds) {
-      nextSeenAtByScanId[scanId] = seenAt
-    }
-    clientSeenScansRef.current = nextSeenAtByScanId
-    setClientSeenScans(nextSeenAtByScanId)
-    saveRecentScanSeenAt(nextSeenAtByScanId)
-
-    knownScanIdsRef.current = nextIds
-    return nextScans.map((scan) =>
-      newScanIds.has(scan.id) ? { ...scan, client_seen_at: seenAt } : scan,
-    )
-  }, [])
-
   const refreshScans = useCallback(async () => {
     setIsLoadingScans(true)
     setConnectionStatus('checking')
     try {
       const response = await listScans()
       startTransition(() => {
-        setScans(rememberNewScans(response))
+        setScans(response)
         setErrorMessage(null)
         setConnectionStatus('online')
       })
@@ -150,7 +91,7 @@ export function AppShell() {
     } finally {
       setIsLoadingScans(false)
     }
-  }, [rememberNewScans])
+  }, [])
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -213,7 +154,7 @@ export function AppShell() {
           }
 
           startTransition(() => {
-            setScans(rememberNewScans(response))
+            setScans(response)
             setErrorMessage(null)
           })
         } catch {
@@ -229,7 +170,7 @@ export function AppShell() {
       isActive = false
       window.clearInterval(intervalId)
     }
-  }, [hasActiveScans, rememberNewScans, t])
+  }, [hasActiveScans])
 
   useEffect(() => {
     if (!scanId) {
@@ -320,18 +261,7 @@ export function AppShell() {
       const createdScan = await createScan(target)
       const refreshedScans = await listScans()
       startTransition(() => {
-        const createdAt = Date.now()
-        const rememberedScans = rememberNewScans(refreshedScans).map((scan) =>
-          scan.id === createdScan.id ? { ...scan, client_seen_at: createdAt } : scan,
-        )
-        const nextSeenAtByScanId = {
-          ...clientSeenScansRef.current,
-          [createdScan.id]: createdAt,
-        }
-        clientSeenScansRef.current = nextSeenAtByScanId
-        setClientSeenScans(nextSeenAtByScanId)
-        saveRecentScanSeenAt(nextSeenAtByScanId)
-        setScans(rememberedScans)
+        setScans(refreshedScans)
         setErrorMessage(null)
         setConnectionStatus('online')
       })
@@ -457,7 +387,7 @@ export function AppShell() {
             <p>{t('loading.scans')}</p>
           ) : (
             <ScanDashboard
-              scans={decorateScansWithClientSeenAt(scans)}
+              scans={scans}
               selectedScanId={scanId ?? null}
               recentMinutes={recentScanMinutes}
               onRecentMinutesChange={handleRecentScanMinutesChange}

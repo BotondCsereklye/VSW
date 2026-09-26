@@ -13,6 +13,8 @@ type ScanDashboardProps = {
   onSelectScan: (scanId: string) => void
 }
 
+const RECENT_SCAN_CLOCK_INTERVAL_MS = 30_000
+
 export function ScanDashboard({
   scans,
   selectedScanId,
@@ -21,6 +23,12 @@ export function ScanDashboard({
   onSelectScan,
 }: ScanDashboardProps) {
   const { t } = useTranslation()
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(Date.now()), RECENT_SCAN_CLOCK_INTERVAL_MS)
+    return () => window.clearInterval(intervalId)
+  }, [])
 
   if (scans.length === 0) {
     return (
@@ -31,7 +39,7 @@ export function ScanDashboard({
     )
   }
 
-  const { recentScans, archivedScans } = splitScansByRecency(scans, recentMinutes)
+  const { recentScans, archivedScans } = splitScansByRecency(scans, recentMinutes, now)
   const groups = groupScansByScoreBand(archivedScans)
   const archivedCount = archivedScans.length
 
@@ -143,3 +151,4 @@ function ScanRow({
     </button>
   )
 }
+import { useEffect, useState } from 'react'

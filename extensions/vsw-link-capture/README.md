@@ -194,6 +194,8 @@ node --test extensions/vsw-link-capture/runtime-fallback.test.cjs
 15. If the extension is reloaded while a tab is open, the next intercepted click continues after runtime fallback instead of staying stuck.
 16. After laptop sleep with backend stopped, passive captures do not create phantom scans.
 17. Trusted hosts still bypass blocking after extension reload or browser restart.
+18. A blocked normal in-page link shows `Stay here` and `Open anyway` without opening a VSW dashboard tab automatically.
+19. After disabling or reloading the extension in an already open tab, the next intercepted click continues after the short runtime fallback.
 
 ## Troubleshooting
 

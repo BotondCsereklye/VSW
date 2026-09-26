@@ -6,6 +6,7 @@ type NumericSettingInputProps = {
   min: number
   max: number
   ariaLabel?: string
+  disabled?: boolean
   onCommit: (value: number) => void
 }
 
@@ -15,6 +16,7 @@ export function NumericSettingInput({
   min,
   max,
   ariaLabel,
+  disabled = false,
   onCommit,
 }: NumericSettingInputProps) {
   const [draftValue, setDraftValue] = useState<string | null>(null)
@@ -36,6 +38,7 @@ export function NumericSettingInput({
       inputMode="numeric"
       pattern="[0-9]*"
       aria-label={ariaLabel}
+      disabled={disabled}
       value={displayValue}
       onChange={(event) => {
         const numericDraft = event.target.value.replace(/\D/g, '').slice(0, 3)

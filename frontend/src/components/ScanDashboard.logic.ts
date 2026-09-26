@@ -90,10 +90,6 @@ export function splitScansByRecency(
 }
 
 function getLatestScanActivityTime(scan: ScanSummary) {
-  if (typeof scan.client_seen_at === 'number' && Number.isFinite(scan.client_seen_at)) {
-    return scan.client_seen_at
-  }
-
   return Math.max(
     ...[scan.updated_at, scan.completed_at, scan.started_at, scan.created_at]
       .map((value) => {

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 
 import {
-  loadRecentScanSeenAt,
+  getRecentScanMinutes,
   normalizeRecentScanMinutes,
-  saveRecentScanSeenAt,
+  setRecentScanMinutes,
 } from './scanDisplaySettings'
 
 describe('scan display settings', () => {
@@ -15,14 +15,9 @@ describe('scan display settings', () => {
     expect(normalizeRecentScanMinutes(Number.NaN)).toBe(20)
   })
 
-  test('persists local seen timestamps for recent scans', () => {
-    saveRecentScanSeenAt({
-      fresh: 1_780_000_000_000,
-      invalid: Number.NaN,
-    })
+  test('persists the selected recent scan duration across a browser restart', () => {
+    setRecentScanMinutes(5)
 
-    expect(loadRecentScanSeenAt()).toEqual({
-      fresh: 1_780_000_000_000,
-    })
+    expect(getRecentScanMinutes()).toBe(5)
   })
 })

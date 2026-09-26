@@ -13,7 +13,8 @@
 function createRuntimeFallbackDecision(errorMessage) {
   const detail = String(errorMessage || "Extension runtime is unavailable.");
   return {
-    continueNavigation: false,
-    message: `Extension unavailable. Navigation blocked. ${detail}`,
+    // A stale content script must never leave an already open tab unusable.
+    continueNavigation: true,
+    message: `Extension unavailable. Navigation continues. ${detail}`,
   };
 }

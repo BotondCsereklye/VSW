@@ -26,7 +26,7 @@ Danach im Launcher:
 
 1. `Setup or update` ausführen, falls Abhängigkeiten fehlen.
 2. `Start VSW` klicken.
-3. `Open app` klicken.
+3. `Open dashboard` klicken.
 4. Optional `Open API docs` für die FastAPI-Dokumentation öffnen.
 
 Standard-URLs:
@@ -88,6 +88,7 @@ Sinnvolle Testfälle:
 - Popup öffnen und `Scan current page`
 - Popup-Feld `Scan and visit target`
 - normaler Link-Klick innerhalb einer Webseite
+- bei einer blockierten Navigation `Stay here` und `Open anyway` testen
 
 Wichtig für die Erklärung:
 
@@ -95,6 +96,7 @@ Wichtig für die Erklärung:
 - Adressleiste, Lesezeichenleiste, angeheftete Browser-Links, Browser-Buttons und Links aus externen Apps können nicht zuverlässig vor dem Laden blockiert werden.
 - Diese Browser- und App-Navigationen werden höchstens passiv nach dem Laden erfasst, wenn Extension, Website-Zugriff und lokales Backend aktiv sind.
 - Für eine strikte Prüfung vor dem Besuch wird in der Demo das Extension-Popup `Scan and visit target` genutzt.
+- Bei einem blockierten normalen Seitenlink öffnet die Extension keinen Dashboard-Tab automatisch. Der rote Browser-Dialog bietet `Stay here` zum Abbrechen und `Open anyway` als einmalige manuelle Freigabe.
 
 ## Docker-Variante
 

@@ -126,6 +126,7 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
           <input
             type="checkbox"
             checked={settings.liveCaptureEnabled}
+            disabled={!isAvailable || isSaving}
             onChange={(event) =>
               void updateSettings({ ...settings, liveCaptureEnabled: event.target.checked })
             }
@@ -137,6 +138,7 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
           <input
             type="checkbox"
             checked={settings.blockOnScanFailure}
+            disabled={!isAvailable || isSaving}
             onChange={(event) =>
               void updateSettings({ ...settings, blockOnScanFailure: event.target.checked })
             }
@@ -151,6 +153,7 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
             max={100}
             value={settings.minimumAllowedScore}
             ariaLabel={t('extension.minimumScore')}
+            disabled={!isAvailable || isSaving}
             onCommit={(value) =>
               void updateSettings({
                 ...settings,
@@ -164,6 +167,7 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
           <input
             type="checkbox"
             checked={settings.blockBelowMinimumScore}
+            disabled={!isAvailable || isSaving}
             onChange={(event) =>
               void updateSettings({ ...settings, blockBelowMinimumScore: event.target.checked })
             }
@@ -193,14 +197,23 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
               type="text"
               value={manualHost}
               placeholder={t('extension.manualHostPlaceholder')}
+              disabled={!isAvailable || isSaving}
               onChange={(event) => setManualHost(event.target.value)}
             />
           </label>
           <div>
-            <button type="button" disabled={!manualHost.trim()} onClick={addManualScoreIgnoredHost}>
+            <button
+              type="button"
+              disabled={!isAvailable || isSaving || !manualHost.trim()}
+              onClick={addManualScoreIgnoredHost}
+            >
               {t('extension.addIgnoreScore')}
             </button>
-            <button type="button" disabled={!manualHost.trim()} onClick={addManualTrustedHost}>
+            <button
+              type="button"
+              disabled={!isAvailable || isSaving || !manualHost.trim()}
+              onClick={addManualTrustedHost}
+            >
               {t('extension.addTrustSite')}
             </button>
           </div>
@@ -224,6 +237,7 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
                   <button
                     type="button"
                     aria-pressed={settings.scoreGateIgnoredHosts.includes(summary.host)}
+                    disabled={!isAvailable || isSaving}
                     className={`extension-settings__host-action ${
                       settings.scoreGateIgnoredHosts.includes(summary.host)
                         ? 'extension-settings__host-action--enabled'
@@ -236,6 +250,7 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
                   <button
                     type="button"
                     aria-pressed={settings.trustedHosts.includes(summary.host)}
+                    disabled={!isAvailable || isSaving}
                     className={`extension-settings__host-action ${
                       settings.trustedHosts.includes(summary.host)
                         ? 'extension-settings__host-action--enabled'
@@ -252,7 +267,11 @@ export function ExtensionSettingsPanel({ scans }: ExtensionSettingsPanelProps) {
         )}
       </details>
 
-      <p className="extension-settings__status" data-state={isAvailable ? 'ok' : 'warning'}>
+      <p
+        className="extension-settings__status"
+        data-state={isAvailable ? 'ok' : 'warning'}
+        aria-live="polite"
+      >
         {isSaving ? t('extension.saving') : status}
       </p>
     </section>
