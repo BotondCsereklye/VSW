@@ -19,7 +19,10 @@ type ReportDetailProps = {
 type SnapshotPanel = 'tls' | 'headers'
 
 function getTrendKey(history: ScanSummary[]): TranslationKey {
-  const completed = history.filter((item) => item.score !== null)
+  const completed = history
+    .map((item) => ({ score: item.score, time: Date.parse(item.created_at) }))
+    .filter((item) => item.score !== null && Number.isFinite(item.time))
+    .sort((left, right) => right.time - left.time)
   if (completed.length < 2) {
     return 'trend.unavailable'
   }

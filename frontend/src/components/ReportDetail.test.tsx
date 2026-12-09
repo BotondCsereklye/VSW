@@ -231,3 +231,17 @@ test('ReportDetail cycles keyboard focus and returns it to the snapshot trigger'
   await user.keyboard('{Escape}')
   expect(trigger).toHaveFocus()
 })
+
+test('uses the latest dated scores even if report history arrives unsorted', () => {
+  const [latest, previous] = createHistory()
+  const original = [
+    previous,
+    { ...latest, id: 'unknown-time', score: 100, created_at: 'unknown' },
+    latest,
+  ]
+
+  render(<ReportDetail scan={createScanDetail()} history={original} />)
+
+  expect(screen.getByText(/trend degraded/i)).toBeInTheDocument()
+  expect(original.map((entry) => entry.id)).toEqual(['scan-0', 'unknown-time', 'scan-1'])
+})
