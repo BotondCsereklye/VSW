@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useTranslation } from '../i18n/useTranslation'
@@ -46,11 +46,17 @@ export function ReportDetail({
   const [activeSnapshotPanel, setActiveSnapshotPanel] = useState<SnapshotPanel | null>(null)
   const [expandedFindingsForScanId, setExpandedFindingsForScanId] = useState<string | null>(null)
 
+  const snapshotTrigger = useRef<HTMLButtonElement>(null)
+  const snapshotCloseButton = useRef<HTMLButtonElement>(null)
+  const snapshotText = useRef<HTMLPreElement>(null)
+
+  function openSnapshot(panel: SnapshotPanel, trigger: HTMLButtonElement) {
+    snapshotTrigger.current = trigger
+    setActiveSnapshotPanel(panel)
+  }
+
   function closeSnapshotPanel() {
     setActiveSnapshotPanel(null)
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur()
-    }
   }
 
   const snapshotTitle = activeSnapshotPanel === 'tls' ? t('report.tls') : t('report.headers')
@@ -72,10 +78,23 @@ export function ReportDetail({
 
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    snapshotCloseButton.current?.focus()
+    const trigger = snapshotTrigger.current
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        event.preventDefault()
         closeSnapshotPanel()
+      } else if (event.key === 'Tab') {
+        const last = snapshotText.current
+        const first = snapshotCloseButton.current
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
       }
     }
 
@@ -83,6 +102,9 @@ export function ReportDetail({
     return () => {
       document.removeEventListener('keydown', handleEscape)
       document.body.style.overflow = previousOverflow
+      if (trigger?.isConnected) {
+        trigger.focus()
+      }
     }
   }, [activeSnapshotPanel])
 
@@ -118,6 +140,7 @@ export function ReportDetail({
               <header className="report-detail__modal-header">
                 <h3 id="snapshot-modal-title">{snapshotTitle}</h3>
                 <button
+                  ref={snapshotCloseButton}
                   type="button"
                   className="report-detail__modal-close"
                   aria-label={t('report.closeDetails')}
@@ -126,7 +149,7 @@ export function ReportDetail({
                   X
                 </button>
               </header>
-              <pre>{JSON.stringify(snapshotContent, null, 2)}</pre>
+              <pre ref={snapshotText} tabIndex={0}>{JSON.stringify(snapshotContent, null, 2)}</pre>
             </section>
           </div>,
           document.body,
@@ -174,10 +197,10 @@ export function ReportDetail({
       </section>
 
       <div className="report-detail__snapshot-actions">
-        <button type="button" onClick={() => setActiveSnapshotPanel('tls')}>
+        <button type="button" onClick={(event) => openSnapshot('tls', event.currentTarget)}>
           {t('report.tlsButton')}
         </button>
-        <button type="button" onClick={() => setActiveSnapshotPanel('headers')}>
+        <button type="button" onClick={(event) => openSnapshot('headers', event.currentTarget)}>
           {t('report.headersButton')}
         </button>
       </div>

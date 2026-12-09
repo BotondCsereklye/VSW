@@ -213,3 +213,21 @@ test('ReportDetail shows discovered links and triggers link checks', async () =>
   await user.click(screen.getAllByRole('button', { name: /check link host/i })[1])
   expect(onInspectLink).toHaveBeenCalledWith('https://example.com/security')
 })
+
+test('ReportDetail cycles keyboard focus and returns it to the snapshot trigger', async () => {
+  const user = userEvent.setup()
+  render(<ReportDetail scan={createScanDetail()} />)
+
+  const trigger = screen.getByRole('button', { name: /view tls/i })
+  await user.click(trigger)
+
+  const close = screen.getByRole('button', { name: /close/i })
+  const details = screen.getByText(/legacy ca.*https_reachable|https_reachable.*legacy ca/is)
+  expect(close).toHaveFocus()
+  await user.tab({ shift: true })
+  expect(details).toHaveFocus()
+  await user.tab()
+  expect(close).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(trigger).toHaveFocus()
+})
