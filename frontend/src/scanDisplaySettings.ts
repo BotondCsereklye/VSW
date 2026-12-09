@@ -34,14 +34,14 @@ export function normalizeRecentScanMinutes(value: number) {
 export function loadRecentScanSeenAt(): Record<string, number> {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(RECENT_SCAN_SEEN_KEY) ?? '{}')
-    if (!parsed || typeof parsed !== 'object') {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {}
     }
 
     return Object.fromEntries(
       Object.entries(parsed).filter((entry): entry is [string, number] => {
         const [, value] = entry
-        return typeof value === 'number' && Number.isFinite(value)
+        return typeof value === 'number' && Number.isFinite(value) && value > 0
       }),
     )
   } catch {

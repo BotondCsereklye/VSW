@@ -42,3 +42,17 @@ test('falls back to in-memory settings when browser storage throws', () => {
     storage.mockRestore()
   }
 })
+
+test('ignores arrays and non-positive recency timestamps from older storage', () => {
+  const key = 'vswRecentScanSeenAt'
+  const original = window.localStorage.getItem(key)
+  try {
+    window.localStorage.setItem(key, '[1780000000000]')
+    expect(loadRecentScanSeenAt()).toEqual({})
+    window.localStorage.setItem(key, '{"valid":1780000000000,"missing":0,"bad":-17}')
+    expect(loadRecentScanSeenAt()).toEqual({ valid: 1780000000000 })
+  } finally {
+    if (original === null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, original)
+  }
+})
