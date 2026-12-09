@@ -169,10 +169,10 @@ export function ReportDetail({
         <div className="report-detail__header-actions">
           <ScoreBadge score={scan.score} />
           <div className="report-detail__exports">
-            <button type="button" onClick={() => void onExport?.('json')}>
+            <button type="button" disabled={!onExport} onClick={() => void onExport?.('json')}>
               {t('report.exportJson')}
             </button>
-            <button type="button" onClick={() => void onExport?.('csv')}>
+            <button type="button" disabled={!onExport} onClick={() => void onExport?.('csv')}>
               {t('report.exportCsv')}
             </button>
           </div>
@@ -244,7 +244,7 @@ export function ReportDetail({
                   {checkedLinks.includes(link) ? (
                     <span className="report-detail__link-checked">{t('report.checked')}</span>
                   ) : null}
-                  <button type="button" onClick={() => void onInspectLink?.(link)}>
+                  <button type="button" disabled={!onInspectLink} onClick={() => void onInspectLink?.(link)}>
                     {t('report.checkLink')}
                   </button>
                 </div>

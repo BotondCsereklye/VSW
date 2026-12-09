@@ -245,3 +245,13 @@ test('uses the latest dated scores even if report history arrives unsorted', () 
   expect(screen.getByText(/trend degraded/i)).toBeInTheDocument()
   expect(original.map((entry) => entry.id)).toEqual(['scan-0', 'unknown-time', 'scan-1'])
 })
+
+test('exposes unavailable actions as disabled while leaving discovered links usable', () => {
+  const url = 'https://example.test/report'
+  render(<ReportDetail scan={createScanDetail()} discoveredLinks={[url]} />)
+
+  expect(screen.getByRole('button', { name: /export json/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /export csv/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /check link/i })).toBeDisabled()
+  expect(screen.getByRole('link', { name: url })).toHaveAttribute('href', url)
+})
