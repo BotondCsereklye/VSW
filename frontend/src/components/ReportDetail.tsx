@@ -19,7 +19,10 @@ type ReportDetailProps = {
 type SnapshotPanel = 'tls' | 'headers'
 
 function getTrendKey(history: ScanSummary[]): TranslationKey {
-  const completed = history.filter((item) => item.score !== null)
+  const completed = history
+    .map((item) => ({ score: item.score, time: Date.parse(item.created_at) }))
+    .filter((item) => item.score !== null && Number.isFinite(item.time))
+    .sort((left, right) => right.time - left.time)
   if (completed.length < 2) {
     return 'trend.unavailable'
   }
@@ -43,7 +46,8 @@ export function ReportDetail({
   onInspectLink,
 }: ReportDetailProps) {
   const { t } = useTranslation()
-  const [activeSnapshotPanel, setActiveSnapshotPanel] = useState<SnapshotPanel | null>(null)
+  const [activeSnapshot, setActiveSnapshot] = useState<{ panel: SnapshotPanel; scanId: string } | null>(null)
+  const activeSnapshotPanel = activeSnapshot?.scanId === scan?.id ? activeSnapshot?.panel ?? null : null
   const [expandedFindingsForScanId, setExpandedFindingsForScanId] = useState<string | null>(null)
 
   const snapshotTrigger = useRef<HTMLButtonElement>(null)
@@ -52,11 +56,11 @@ export function ReportDetail({
 
   function openSnapshot(panel: SnapshotPanel, trigger: HTMLButtonElement) {
     snapshotTrigger.current = trigger
-    setActiveSnapshotPanel(panel)
+    if (scan) setActiveSnapshot({ panel, scanId: scan.id })
   }
 
   function closeSnapshotPanel() {
-    setActiveSnapshotPanel(null)
+    setActiveSnapshot(null)
   }
 
   const snapshotTitle = activeSnapshotPanel === 'tls' ? t('report.tls') : t('report.headers')
@@ -166,10 +170,10 @@ export function ReportDetail({
         <div className="report-detail__header-actions">
           <ScoreBadge score={scan.score} />
           <div className="report-detail__exports">
-            <button type="button" onClick={() => void onExport?.('json')}>
+            <button type="button" disabled={!onExport} onClick={() => void onExport?.('json')}>
               {t('report.exportJson')}
             </button>
-            <button type="button" onClick={() => void onExport?.('csv')}>
+            <button type="button" disabled={!onExport} onClick={() => void onExport?.('csv')}>
               {t('report.exportCsv')}
             </button>
           </div>
@@ -241,7 +245,7 @@ export function ReportDetail({
                   {checkedLinks.includes(link) ? (
                     <span className="report-detail__link-checked">{t('report.checked')}</span>
                   ) : null}
-                  <button type="button" onClick={() => void onInspectLink?.(link)}>
+                  <button type="button" disabled={!onInspectLink} onClick={() => void onInspectLink?.(link)}>
                     {t('report.checkLink')}
                   </button>
                 </div>

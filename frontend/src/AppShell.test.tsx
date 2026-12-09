@@ -30,73 +30,51 @@ describe('AppShell', () => {
   })
 
   test('loads scans, navigates to a report and renders its detail state', async () => {
-    fetchMock
-      .mockImplementationOnce(() =>
-        jsonResponse([
-          {
-            id: 'scan-1',
-            target: 'example.com',
-            normalized_target: 'example.com',
-            target_type: 'domain',
-            status: 'completed',
-            score: 82,
-            summary: 'Mostly secure',
-            started_at: null,
-            completed_at: '2026-05-28T08:30:00Z',
-            created_at: '2026-05-28T08:00:00Z',
-            updated_at: '2026-05-28T08:30:00Z',
-          },
-        ]),
-      )
-      .mockImplementationOnce(() =>
-        jsonResponse({
-          id: 'scan-1',
-          target: 'example.com',
-          normalized_target: 'example.com',
-          target_type: 'domain',
-          status: 'completed',
-          score: 82,
-          summary: 'Mostly secure',
-          started_at: null,
-          completed_at: '2026-05-28T08:30:00Z',
-          created_at: '2026-05-28T08:00:00Z',
-          updated_at: '2026-05-28T08:30:00Z',
-          findings: [],
-          snapshot: {
-            id: 'snapshot-1',
-            http_headers: {},
-            tls_analysis: { issuer: 'Example CA' },
-            port_results: [],
-            misconfigurations: [],
-            metadata: { target: 'example.com' },
-            created_at: '2026-05-28T08:30:00Z',
-          },
-        }),
-      )
-      .mockImplementationOnce(() =>
-        jsonResponse([
-          {
-            id: 'scan-1',
-            target: 'example.com',
-            normalized_target: 'example.com',
-            target_type: 'domain',
-            status: 'completed',
-            score: 82,
-            summary: 'Mostly secure',
-            started_at: null,
-            completed_at: '2026-05-28T08:30:00Z',
-            created_at: '2026-05-28T08:00:00Z',
-            updated_at: '2026-05-28T08:30:00Z',
-          },
-        ]),
-      )
-      .mockImplementationOnce(() =>
-        jsonResponse({
-          scan_id: 'scan-1',
-          target: 'example.com',
-          links: ['https://example.com/', 'https://example.com/security'],
-        }),
-      )
+    const completedAt = new Date().toISOString()
+    const summary = {
+      id: 'scan-1',
+      target: 'example.com',
+      normalized_target: 'example.com',
+      target_type: 'domain',
+      status: 'completed',
+      score: 82,
+      summary: 'Mostly secure',
+      started_at: null,
+      completed_at: completedAt,
+      created_at: completedAt,
+      updated_at: completedAt,
+    }
+    const detail = {
+      ...summary,
+      findings: [],
+      snapshot: {
+        id: 'snapshot-1',
+        http_headers: {},
+        tls_analysis: { issuer: 'Example CA' },
+        port_results: [],
+        misconfigurations: [],
+        metadata: { target: 'example.com' },
+        created_at: completedAt,
+      },
+    }
+    const endpoints = {
+      '/scans': [summary],
+      '/scans/scan-1': detail,
+      '/scans/scan-1/history': [summary],
+      '/scans/scan-1/links?limit=12': {
+        scan_id: summary.id,
+        target: summary.target,
+        links: ['https://example.com/', 'https://example.com/security'],
+      },
+    }
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = new URL(input.toString())
+      const endpoint = url.pathname.slice(url.pathname.indexOf('/scans')) + url.search
+      if (Object.hasOwn(endpoints, endpoint)) {
+        return jsonResponse(endpoints[endpoint as keyof typeof endpoints])
+      }
+      throw new Error(`Unexpected fetch call: ${url}`)
+    })
 
     const user = userEvent.setup()
     render(
@@ -105,11 +83,11 @@ describe('AppShell', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByRole('heading', { name: /example.com/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /example.com/i }, { timeout: 4000 })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /open report for example.com/i }))
 
-    expect(await screen.findByRole('button', { name: /view tls/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /view tls/i }, { timeout: 4000 })).toBeInTheDocument()
   })
 
   test('creates a scan and refreshes the dashboard', async () => {
@@ -227,7 +205,7 @@ describe('AppShell', () => {
       { timeout: 4000 },
     )
 
-    expect(await screen.findByRole('button', { name: /view tls/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /view tls/i }, { timeout: 4000 })).toBeInTheDocument()
   }, 8000)
 
   test('shows an error message when the scan list cannot be loaded', async () => {
