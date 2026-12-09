@@ -3,17 +3,23 @@ const RECENT_SCAN_SEEN_KEY = 'vswRecentScanSeenAt'
 const DEFAULT_RECENT_SCAN_MINUTES = 20
 
 export function getRecentScanMinutes() {
-  const parsed = Number.parseInt(
-    window.localStorage.getItem(RECENT_SCAN_MINUTES_KEY) ?? String(DEFAULT_RECENT_SCAN_MINUTES),
-    10,
-  )
-
-  return normalizeRecentScanMinutes(parsed)
+  try {
+    const stored = window.localStorage.getItem(RECENT_SCAN_MINUTES_KEY)
+    return stored === null
+      ? DEFAULT_RECENT_SCAN_MINUTES
+      : normalizeRecentScanMinutes(Number(stored))
+  } catch {
+    return DEFAULT_RECENT_SCAN_MINUTES
+  }
 }
 
 export function setRecentScanMinutes(value: number) {
   const normalized = normalizeRecentScanMinutes(value)
-  window.localStorage.setItem(RECENT_SCAN_MINUTES_KEY, String(normalized))
+  try {
+    window.localStorage.setItem(RECENT_SCAN_MINUTES_KEY, String(normalized))
+  } catch {
+    // The current tab can still use the setting.
+  }
   return normalized
 }
 
@@ -44,5 +50,9 @@ export function loadRecentScanSeenAt(): Record<string, number> {
 }
 
 export function saveRecentScanSeenAt(seenAtByScanId: Record<string, number>) {
-  window.localStorage.setItem(RECENT_SCAN_SEEN_KEY, JSON.stringify(seenAtByScanId))
+  try {
+    window.localStorage.setItem(RECENT_SCAN_SEEN_KEY, JSON.stringify(seenAtByScanId))
+  } catch {
+    // Previously viewed reports can still be shown with server timestamps.
+  }
 }

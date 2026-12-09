@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import {
+  getRecentScanMinutes,
+  setRecentScanMinutes,
   loadRecentScanSeenAt,
   normalizeRecentScanMinutes,
   saveRecentScanSeenAt,
@@ -25,4 +27,18 @@ describe('scan display settings', () => {
       fresh: 1_780_000_000_000,
     })
   })
+})
+
+test('falls back to in-memory settings when browser storage throws', () => {
+  const storage = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError')
+  })
+  try {
+    expect(getRecentScanMinutes()).toBe(20)
+    expect(setRecentScanMinutes(5)).toBe(5)
+    expect(loadRecentScanSeenAt()).toEqual({})
+    expect(() => saveRecentScanSeenAt({ report: 42 })).not.toThrow()
+  } finally {
+    storage.mockRestore()
+  }
 })
