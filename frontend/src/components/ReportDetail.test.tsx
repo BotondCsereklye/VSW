@@ -255,3 +255,17 @@ test('exposes unavailable actions as disabled while leaving discovered links usa
   expect(screen.getByRole('button', { name: /check link/i })).toBeDisabled()
   expect(screen.getByRole('link', { name: url })).toHaveAttribute('href', url)
 })
+
+test('dismisses a snapshot when the displayed report changes', async () => {
+  const user = userEvent.setup()
+  const scan = createScanDetail()
+  const { rerender } = render(<ReportDetail scan={scan} />)
+
+  await user.click(screen.getByRole('button', { name: /view tls/i }))
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(document.body.style.overflow).toBe('hidden')
+
+  rerender(<ReportDetail scan={{ ...scan, id: 'another-report' }} />)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(document.body.style.overflow).not.toBe('hidden')
+})

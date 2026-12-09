@@ -46,7 +46,8 @@ export function ReportDetail({
   onInspectLink,
 }: ReportDetailProps) {
   const { t } = useTranslation()
-  const [activeSnapshotPanel, setActiveSnapshotPanel] = useState<SnapshotPanel | null>(null)
+  const [activeSnapshot, setActiveSnapshot] = useState<{ panel: SnapshotPanel; scanId: string } | null>(null)
+  const activeSnapshotPanel = activeSnapshot?.scanId === scan?.id ? activeSnapshot?.panel ?? null : null
   const [expandedFindingsForScanId, setExpandedFindingsForScanId] = useState<string | null>(null)
 
   const snapshotTrigger = useRef<HTMLButtonElement>(null)
@@ -55,11 +56,11 @@ export function ReportDetail({
 
   function openSnapshot(panel: SnapshotPanel, trigger: HTMLButtonElement) {
     snapshotTrigger.current = trigger
-    setActiveSnapshotPanel(panel)
+    if (scan) setActiveSnapshot({ panel, scanId: scan.id })
   }
 
   function closeSnapshotPanel() {
-    setActiveSnapshotPanel(null)
+    setActiveSnapshot(null)
   }
 
   const snapshotTitle = activeSnapshotPanel === 'tls' ? t('report.tls') : t('report.headers')
