@@ -15,3 +15,15 @@ test('keeps pending scans recent and preserves failed scans in the archive', () 
   expect(result.archivedScans).toEqual([scan])
   expect(groupScansByScoreBand(result.archivedScans)).toMatchObject([{ id: 'unscored', scans: [scan] }])
 })
+
+test('falls back to the default time window and ignores future timestamps', () => {
+  const now = Date.parse('2026-12-09T06:00:00Z')
+  const withinDefault = { ...scan, id: 'inside', client_seen_at: now - 20 * 60_000 }
+  const outsideDefault = { ...scan, id: 'outside', client_seen_at: now - 20 * 60_000 - 1 }
+  const future = { ...scan, id: 'future', client_seen_at: now + 60_000 }
+
+  expect(splitScansByRecency([withinDefault, outsideDefault, future], Number.NaN, now)).toEqual({
+    recentScans: [withinDefault],
+    archivedScans: [outsideDefault, future],
+  })
+})

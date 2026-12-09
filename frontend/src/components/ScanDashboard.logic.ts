@@ -1,4 +1,5 @@
 import type { ScanSummary } from '../types/scan'
+import { normalizeRecentScanMinutes } from '../scanDisplaySettings'
 
 export type ScanScoreBand = {
   id: string
@@ -84,13 +85,14 @@ export function splitScansByRecency(
   recentMinutes: number,
   now = Date.now(),
 ): SplitScansByRecencyResult {
-  const maxAgeMs = Math.max(1, Math.min(30, recentMinutes)) * 60 * 1000
+  const maxAgeMs = normalizeRecentScanMinutes(recentMinutes) * 60 * 1000
   const recentScans: ScanSummary[] = []
   const archivedScans: ScanSummary[] = []
 
   for (const scan of scans) {
     const activityAt = getLatestScanActivityTime(scan)
-    const isRecent = Number.isFinite(activityAt) && now - activityAt <= maxAgeMs
+    const age = now - activityAt
+    const isRecent = Number.isFinite(age) && age >= 0 && age <= maxAgeMs
     if (isRecent || isPending(scan)) {
       recentScans.push(scan)
     } else {
