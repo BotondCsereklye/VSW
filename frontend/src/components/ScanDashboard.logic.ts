@@ -12,6 +12,8 @@ export type SplitScansByRecencyResult = {
   archivedScans: ScanSummary[]
 }
 
+const isPending = (scan: ScanSummary) => scan.status === 'pending' || scan.status === 'running'
+
 const SCORE_BANDS = [
   {
     id: 'score-75',
@@ -40,7 +42,8 @@ const SCORE_BANDS = [
 ] as const
 
 export function groupScansByScoreBand(scans: ScanSummary[]): ScanScoreBand[] {
-  const inProgress = scans.filter((scan) => scan.score === null)
+  const inProgress = scans.filter(isPending)
+  const unscored = scans.filter((scan) => scan.score === null && !isPending(scan))
   const groups: ScanScoreBand[] = []
 
   if (inProgress.length > 0) {
@@ -49,6 +52,15 @@ export function groupScansByScoreBand(scans: ScanSummary[]): ScanScoreBand[] {
       label: 'Pending',
       description: 'Running or waiting',
       scans: inProgress,
+    })
+  }
+
+  if (unscored.length > 0) {
+    groups.push({
+      id: 'unscored',
+      label: '—',
+      description: '',
+      scans: unscored,
     })
   }
 
@@ -79,7 +91,7 @@ export function splitScansByRecency(
   for (const scan of scans) {
     const activityAt = getLatestScanActivityTime(scan)
     const isRecent = Number.isFinite(activityAt) && now - activityAt <= maxAgeMs
-    if (isRecent || scan.score === null) {
+    if (isRecent || isPending(scan)) {
       recentScans.push(scan)
     } else {
       archivedScans.push(scan)
