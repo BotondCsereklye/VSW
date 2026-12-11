@@ -64,7 +64,7 @@ Only scan systems you own or systems where you have explicit permission.
 - JSON and CSV export
 - Target history with simple trend display
 - Guided same-origin link checks
-- Windows launcher for setup, start, browser open and service stop
+- Windows desktop companion for setup, start, dashboard access, extension guide and service stop
 - Browser extension MVP for local backend link capture
 - Basic rate limiting in the backend
 
@@ -80,6 +80,8 @@ Manifest V3 does not let a content script reliably block browser UI or external-
 
 If a user wants strict scan-before-visit for a manually entered domain, use the extension popup action `Scan and visit target` or scan the domain directly in the VSW dashboard.
 
+When a normal in-page link is blocked, the extension shows a red decision card. `Stay here` cancels that visit. `Open anyway` allows that link once. This decision does not open the dashboard automatically.
+
 ## Recommended Windows Start
 
 ```powershell
@@ -87,7 +89,7 @@ Set-Location -LiteralPath "<repo-path>"
 .\launch_vsw_launcher.ps1
 ```
 
-The launcher is the preferred local demo path on Windows. It detects Python `3.12+`, prepares the backend environment if needed, starts backend and frontend and provides direct links to the app and API docs.
+The desktop companion is the preferred local demo path on Windows. It detects Python `3.12+`, prepares the backend environment if needed, starts backend and frontend, shows their status and opens the dashboard or API docs. The browser extension is installed separately in the browser using Developer mode and `Load unpacked`.
 
 Install a desktop shortcut:
 

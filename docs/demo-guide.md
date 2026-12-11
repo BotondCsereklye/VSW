@@ -29,6 +29,10 @@ Danach im Launcher:
 3. `Open dashboard` klicken.
 4. Optional `Open API docs` für die FastAPI-Dokumentation öffnen.
 
+Der Desktop-Companion zeigt Backend- und Frontend-Status. Die Browser-Extension
+wird separat über die Erweiterungsseite des Browsers mit `Load unpacked`
+installiert. Die Anleitung liegt unter `extensions/vsw-link-capture/README.md`.
+
 Standard-URLs:
 
 - Frontend: `http://127.0.0.1:5173`
