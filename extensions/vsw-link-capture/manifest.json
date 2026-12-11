@@ -42,6 +42,7 @@
       ],
       "js": [
         "runtime-fallback.js",
+        "blocked-navigation-prompt.js",
         "content-script.js"
       ],
       "run_at": "document_start"

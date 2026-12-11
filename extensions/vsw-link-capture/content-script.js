@@ -252,7 +252,7 @@
 
     const message = document.createElement("p");
     message.id = `${BLOCKED_NAVIGATION_PROMPT_ID}-message`;
-    message.textContent = buildBlockedNavigationMessage(result);
+    message.textContent = VswBlockedNavigationPrompt.buildBlockedNavigationMessage(result);
     message.style.margin = "8px 0 14px";
     message.style.fontSize = "13px";
 
@@ -283,7 +283,9 @@
     cancelButton.addEventListener("click", closePrompt);
     continueButton.addEventListener("click", () => {
       closePrompt();
-      onContinue();
+      if (VswBlockedNavigationPrompt.resolveBlockedNavigationAction("open-anyway")) {
+        onContinue();
+      }
     });
     document.addEventListener("keydown", onKeydown, true);
     closeActivePrompt = closePrompt;
@@ -311,18 +313,6 @@
       fontWeight: "700",
     });
     return button;
-  }
-
-  function buildBlockedNavigationMessage(result) {
-    if (typeof result.score === "number" && typeof result.minimumAllowedScore === "number") {
-      return `Score ${result.score}/100 is below your minimum ${result.minimumAllowedScore}/100. Open this website anyway?`;
-    }
-
-    if (result.message) {
-      return `${result.message} Open this website anyway?`;
-    }
-
-    return "The defensive pre-scan did not allow this website. Open it anyway?";
   }
 
   function normalizeError(error) {

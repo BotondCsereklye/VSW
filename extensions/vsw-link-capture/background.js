@@ -440,7 +440,7 @@ async function injectContentScriptsIntoOpenTabs() {
       .map(async (tab) => {
         await chrome.scripting.executeScript({
           target: { tabId: tab.id },
-          files: ["runtime-fallback.js", "content-script.js"],
+          files: ["runtime-fallback.js", "blocked-navigation-prompt.js", "content-script.js"],
         });
       }),
   );
