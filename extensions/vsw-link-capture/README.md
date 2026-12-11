@@ -140,8 +140,9 @@ tabs immediately after the extension is disabled, removed, or reloaded. The cont
 script therefore uses a short runtime timeout.
 
 If `chrome.runtime.sendMessage` fails or times out, the extension shows a short
-message and continues normal navigation. This avoids tabs that feel permanently
-broken after changing extension state.
+warning and continues normal navigation. This is a fail-open fallback, so that a
+stale content script cannot leave an existing tab unusable. The warning does not
+mean that the destination was scanned or approved.
 
 ## Sleep, restart, and offline backend behavior
 
