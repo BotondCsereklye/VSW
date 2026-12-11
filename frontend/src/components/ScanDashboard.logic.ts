@@ -1,4 +1,5 @@
 import type { ScanSummary } from '../types/scan'
+import { normalizeRecentScanMinutes } from '../scanDisplaySettings'
 
 export type ScanScoreBand = {
   id: string
@@ -11,6 +12,8 @@ export type SplitScansByRecencyResult = {
   recentScans: ScanSummary[]
   archivedScans: ScanSummary[]
 }
+
+const isPending = (scan: ScanSummary) => scan.status === 'pending' || scan.status === 'running'
 
 const SCORE_BANDS = [
   {
@@ -40,7 +43,8 @@ const SCORE_BANDS = [
 ] as const
 
 export function groupScansByScoreBand(scans: ScanSummary[]): ScanScoreBand[] {
-  const inProgress = scans.filter((scan) => scan.score === null)
+  const inProgress = scans.filter(isPending)
+  const unscored = scans.filter((scan) => scan.score === null && !isPending(scan))
   const groups: ScanScoreBand[] = []
 
   if (inProgress.length > 0) {
@@ -49,6 +53,15 @@ export function groupScansByScoreBand(scans: ScanSummary[]): ScanScoreBand[] {
       label: 'Pending',
       description: 'Running or waiting',
       scans: inProgress,
+    })
+  }
+
+  if (unscored.length > 0) {
+    groups.push({
+      id: 'unscored',
+      label: '—',
+      description: '',
+      scans: unscored,
     })
   }
 
@@ -72,14 +85,15 @@ export function splitScansByRecency(
   recentMinutes: number,
   now = Date.now(),
 ): SplitScansByRecencyResult {
-  const maxAgeMs = Math.max(1, Math.min(30, recentMinutes)) * 60 * 1000
+  const maxAgeMs = normalizeRecentScanMinutes(recentMinutes) * 60 * 1000
   const recentScans: ScanSummary[] = []
   const archivedScans: ScanSummary[] = []
 
   for (const scan of scans) {
     const activityAt = getLatestScanActivityTime(scan)
-    const isRecent = Number.isFinite(activityAt) && now - activityAt <= maxAgeMs
-    if (isRecent || scan.score === null) {
+    const age = now - activityAt
+    const isRecent = Number.isFinite(age) && age >= 0 && age <= maxAgeMs
+    if (isRecent || isPending(scan)) {
       recentScans.push(scan)
     } else {
       archivedScans.push(scan)

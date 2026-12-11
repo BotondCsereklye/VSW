@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useTranslation } from '../i18n/useTranslation'
@@ -19,7 +19,10 @@ type ReportDetailProps = {
 type SnapshotPanel = 'tls' | 'headers'
 
 function getTrendKey(history: ScanSummary[]): TranslationKey {
-  const completed = history.filter((item) => item.score !== null)
+  const completed = history
+    .map((item) => ({ score: item.score, time: Date.parse(item.created_at) }))
+    .filter((item) => item.score !== null && Number.isFinite(item.time))
+    .sort((left, right) => right.time - left.time)
   if (completed.length < 2) {
     return 'trend.unavailable'
   }
@@ -43,14 +46,21 @@ export function ReportDetail({
   onInspectLink,
 }: ReportDetailProps) {
   const { t } = useTranslation()
-  const [activeSnapshotPanel, setActiveSnapshotPanel] = useState<SnapshotPanel | null>(null)
+  const [activeSnapshot, setActiveSnapshot] = useState<{ panel: SnapshotPanel; scanId: string } | null>(null)
+  const activeSnapshotPanel = activeSnapshot?.scanId === scan?.id ? activeSnapshot?.panel ?? null : null
   const [expandedFindingsForScanId, setExpandedFindingsForScanId] = useState<string | null>(null)
 
+  const snapshotTrigger = useRef<HTMLButtonElement>(null)
+  const snapshotCloseButton = useRef<HTMLButtonElement>(null)
+  const snapshotText = useRef<HTMLPreElement>(null)
+
+  function openSnapshot(panel: SnapshotPanel, trigger: HTMLButtonElement) {
+    snapshotTrigger.current = trigger
+    if (scan) setActiveSnapshot({ panel, scanId: scan.id })
+  }
+
   function closeSnapshotPanel() {
-    setActiveSnapshotPanel(null)
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur()
-    }
+    setActiveSnapshot(null)
   }
 
   const snapshotTitle = activeSnapshotPanel === 'tls' ? t('report.tls') : t('report.headers')
@@ -72,10 +82,23 @@ export function ReportDetail({
 
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    snapshotCloseButton.current?.focus()
+    const trigger = snapshotTrigger.current
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        event.preventDefault()
         closeSnapshotPanel()
+      } else if (event.key === 'Tab') {
+        const last = snapshotText.current
+        const first = snapshotCloseButton.current
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
       }
     }
 
@@ -83,6 +106,9 @@ export function ReportDetail({
     return () => {
       document.removeEventListener('keydown', handleEscape)
       document.body.style.overflow = previousOverflow
+      if (trigger?.isConnected) {
+        trigger.focus()
+      }
     }
   }, [activeSnapshotPanel])
 
@@ -118,6 +144,7 @@ export function ReportDetail({
               <header className="report-detail__modal-header">
                 <h3 id="snapshot-modal-title">{snapshotTitle}</h3>
                 <button
+                  ref={snapshotCloseButton}
                   type="button"
                   className="report-detail__modal-close"
                   aria-label={t('report.closeDetails')}
@@ -126,7 +153,7 @@ export function ReportDetail({
                   X
                 </button>
               </header>
-              <pre>{JSON.stringify(snapshotContent, null, 2)}</pre>
+              <pre ref={snapshotText} tabIndex={0}>{JSON.stringify(snapshotContent, null, 2)}</pre>
             </section>
           </div>,
           document.body,
@@ -143,10 +170,10 @@ export function ReportDetail({
         <div className="report-detail__header-actions">
           <ScoreBadge score={scan.score} />
           <div className="report-detail__exports">
-            <button type="button" onClick={() => void onExport?.('json')}>
+            <button type="button" disabled={!onExport} onClick={() => void onExport?.('json')}>
               {t('report.exportJson')}
             </button>
-            <button type="button" onClick={() => void onExport?.('csv')}>
+            <button type="button" disabled={!onExport} onClick={() => void onExport?.('csv')}>
               {t('report.exportCsv')}
             </button>
           </div>
@@ -174,10 +201,10 @@ export function ReportDetail({
       </section>
 
       <div className="report-detail__snapshot-actions">
-        <button type="button" onClick={() => setActiveSnapshotPanel('tls')}>
+        <button type="button" onClick={(event) => openSnapshot('tls', event.currentTarget)}>
           {t('report.tlsButton')}
         </button>
-        <button type="button" onClick={() => setActiveSnapshotPanel('headers')}>
+        <button type="button" onClick={(event) => openSnapshot('headers', event.currentTarget)}>
           {t('report.headersButton')}
         </button>
       </div>
@@ -218,7 +245,7 @@ export function ReportDetail({
                   {checkedLinks.includes(link) ? (
                     <span className="report-detail__link-checked">{t('report.checked')}</span>
                   ) : null}
-                  <button type="button" onClick={() => void onInspectLink?.(link)}>
+                  <button type="button" disabled={!onInspectLink} onClick={() => void onInspectLink?.(link)}>
                     {t('report.checkLink')}
                   </button>
                 </div>

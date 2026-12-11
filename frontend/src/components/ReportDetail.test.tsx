@@ -213,3 +213,59 @@ test('ReportDetail shows discovered links and triggers link checks', async () =>
   await user.click(screen.getAllByRole('button', { name: /check link host/i })[1])
   expect(onInspectLink).toHaveBeenCalledWith('https://example.com/security')
 })
+
+test('ReportDetail cycles keyboard focus and returns it to the snapshot trigger', async () => {
+  const user = userEvent.setup()
+  render(<ReportDetail scan={createScanDetail()} />)
+
+  const trigger = screen.getByRole('button', { name: /view tls/i })
+  await user.click(trigger)
+
+  const close = screen.getByRole('button', { name: /close/i })
+  const details = screen.getByText(/legacy ca.*https_reachable|https_reachable.*legacy ca/is)
+  expect(close).toHaveFocus()
+  await user.tab({ shift: true })
+  expect(details).toHaveFocus()
+  await user.tab()
+  expect(close).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(trigger).toHaveFocus()
+})
+
+test('uses the latest dated scores even if report history arrives unsorted', () => {
+  const [latest, previous] = createHistory()
+  const original = [
+    previous,
+    { ...latest, id: 'unknown-time', score: 100, created_at: 'unknown' },
+    latest,
+  ]
+
+  render(<ReportDetail scan={createScanDetail()} history={original} />)
+
+  expect(screen.getByText(/trend degraded/i)).toBeInTheDocument()
+  expect(original.map((entry) => entry.id)).toEqual(['scan-0', 'unknown-time', 'scan-1'])
+})
+
+test('exposes unavailable actions as disabled while leaving discovered links usable', () => {
+  const url = 'https://example.test/report'
+  render(<ReportDetail scan={createScanDetail()} discoveredLinks={[url]} />)
+
+  expect(screen.getByRole('button', { name: /export json/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /export csv/i })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /check link/i })).toBeDisabled()
+  expect(screen.getByRole('link', { name: url })).toHaveAttribute('href', url)
+})
+
+test('dismisses a snapshot when the displayed report changes', async () => {
+  const user = userEvent.setup()
+  const scan = createScanDetail()
+  const { rerender } = render(<ReportDetail scan={scan} />)
+
+  await user.click(screen.getByRole('button', { name: /view tls/i }))
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(document.body.style.overflow).toBe('hidden')
+
+  rerender(<ReportDetail scan={{ ...scan, id: 'another-report' }} />)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(document.body.style.overflow).not.toBe('hidden')
+})
