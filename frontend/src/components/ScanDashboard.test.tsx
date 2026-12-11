@@ -131,6 +131,31 @@ test('splitScansByRecency uses the persisted scan timestamp after a browser rest
   expect(archivedScans.map((item) => item.id)).toEqual(['older-than-five'])
 })
 
+test('splitScansByRecency includes the exact cutoff and archives invalid timestamps', () => {
+  const now = Date.parse('2026-05-28T08:30:00Z')
+  const { recentScans, archivedScans } = splitScansByRecency(
+    [
+      scan({
+        id: 'at-cutoff',
+        created_at: '2026-05-28T08:00:00Z',
+        completed_at: null,
+        updated_at: null,
+      }),
+      scan({
+        id: 'invalid-time',
+        created_at: 'not-a-timestamp',
+        completed_at: null,
+        updated_at: null,
+      }),
+    ],
+    30,
+    now,
+  )
+
+  expect(recentScans.map((item) => item.id)).toEqual(['at-cutoff'])
+  expect(archivedScans.map((item) => item.id)).toEqual(['invalid-time'])
+})
+
 
 test('ScanDashboard renders score classification sections as collapsed groups', async () => {
   const user = userEvent.setup()
